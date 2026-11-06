@@ -38,6 +38,7 @@ import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.core.RoomId
+import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.createroom.CreateRoomParameters
 import io.element.android.libraries.matrix.api.createroom.RoomPreset
 import io.element.android.libraries.matrix.api.encryption.identity.IdentityState
@@ -256,9 +257,11 @@ class DefaultInvitePeoplePresenter(
         sendInvitesAction: MutableState<AsyncAction<Unit>>,
     ) = launch {
         sendInvitesAction.runUpdatingState {
+            // An invite can be refused because the user is already in the room — e.g. the SDK retried a
+            // timed-out request after they joined — which is the outcome the invite was for.
             val anyInviteFailed = selectedUsers
-                .map { room.inviteUserById(it.userId) }
-                .any { it.isFailure }
+                .map { room.inviteUserById(it.userId).isSuccess || room.isActiveMember(it.userId) }
+                .any { !it }
 
             if (anyInviteFailed) {
                 appErrorStateService.showError(
@@ -270,6 +273,9 @@ class DefaultInvitePeoplePresenter(
             Result.success(Unit)
         }
     }
+
+    private suspend fun JoinedRoom.isActiveMember(userId: UserId): Boolean =
+        getUpdatedMember(userId).getOrNull()?.membership?.isActive() == true
 
     private fun CoroutineScope.createRoomFromDm(
         currentRoom: JoinedRoom,

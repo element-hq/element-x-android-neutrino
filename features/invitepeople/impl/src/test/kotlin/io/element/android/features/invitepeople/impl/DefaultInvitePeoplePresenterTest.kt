@@ -21,6 +21,7 @@ import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.encryption.identity.IdentityState
 import io.element.android.libraries.matrix.api.room.CurrentUserMembership
 import io.element.android.libraries.matrix.api.room.JoinedRoom
+import io.element.android.libraries.matrix.api.room.RoomMember
 import io.element.android.libraries.matrix.api.room.RoomMembersState
 import io.element.android.libraries.matrix.api.room.RoomMembershipState
 import io.element.android.libraries.matrix.api.user.MatrixUser
@@ -501,6 +502,37 @@ internal class DefaultInvitePeoplePresenterTest {
     }
 
     @Test
+    fun `present - send invite error for a user who has joined meanwhile is not reported`() = runTest {
+        val repository = FakeUserRepository()
+        val selectedUser = aMatrixUser()
+        val showErrorResResult = lambdaRecorder<Int, Int, Unit> { _, _ -> }
+        val presenter = createDefaultInvitePeoplePresenter(
+            userRepository = repository,
+            inviteUserResult = { Result.failure(AN_EXCEPTION) },
+            getUpdatedMemberResult = { Result.success(aRoomMember(userId = it, membership = RoomMembershipState.JOIN)) },
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true),
+            appErrorStateService = FakeAppErrorStateService(
+                showErrorResResult = showErrorResResult,
+            ),
+            matrixClient = FakeMatrixClient(
+                encryptionService = FakeEncryptionService(getUserIdentityResult = { _ -> Result.success(null) }),
+            ),
+        )
+        presenter.test {
+            val initialState = awaitItem()
+            skipItems(1)
+            repository.emitStateWithUsers(users = aMatrixUserList() + selectedUser)
+            skipItems(1)
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(selectedUser))
+            skipItems(2)
+            initialState.eventSink(InvitePeopleEvent.SendInvites)
+            assertThat(awaitItem().sendInvitesAction.isLoading()).isTrue()
+            assertThat(awaitItem().sendInvitesAction.isReady()).isTrue()
+            showErrorResResult.assertions().isNeverCalled()
+        }
+    }
+
+    @Test
     fun `present - when joinedRoom is not provided, it is retrieved on the MatrixClient`() = runTest {
         val matrixClient = FakeMatrixClient().apply {
             givenGetRoomResult(A_ROOM_ID, FakeJoinedRoom())
@@ -906,7 +938,9 @@ private suspend fun <T> ReceiveTurbine<T>.awaitItemAsDefault(): DefaultInvitePeo
 fun TestScope.createDefaultInvitePeoplePresenter(
     roomMembersState: RoomMembersState = RoomMembersState.Ready(aRoomMemberList()),
     inviteUserResult: (UserId) -> Result<Unit> = { lambdaError() },
+    getUpdatedMemberResult: (UserId) -> Result<RoomMember> = { Result.failure(AN_EXCEPTION) },
     joinedRoom: JoinedRoom? = FakeJoinedRoom(
+        baseRoom = FakeBaseRoom(getUpdatedMemberResult = getUpdatedMemberResult),
         inviteUserResult = inviteUserResult,
     ).apply {
         givenRoomMembersState(roomMembersState)
