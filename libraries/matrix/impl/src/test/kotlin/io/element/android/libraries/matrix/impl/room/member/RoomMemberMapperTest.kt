@@ -11,6 +11,9 @@ package io.element.android.libraries.matrix.impl.room.member
 import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.matrix.api.room.RoomMember
 import io.element.android.libraries.matrix.api.room.RoomMembershipState
+import io.element.android.libraries.matrix.impl.fixtures.factories.aRustRoomMember
+import io.element.android.libraries.matrix.test.A_USER_ID
+import io.element.android.libraries.matrix.test.A_USER_ID_2
 import org.junit.Test
 import uniffi.matrix_sdk.RoomMemberRole
 import org.matrix.rustcomponents.sdk.MembershipState as RustMembershipState
@@ -40,5 +43,16 @@ class RoomMemberMapperTest {
         assertThat(RoomMemberMapper.mapMembership(RustMembershipState.Join)).isEqualTo(RoomMembershipState.JOIN)
         assertThat(RoomMemberMapper.mapMembership(RustMembershipState.Knock)).isEqualTo(RoomMembershipState.KNOCK)
         assertThat(RoomMemberMapper.mapMembership(RustMembershipState.Leave)).isEqualTo(RoomMembershipState.LEAVE)
+    }
+
+    @Test
+    fun `map gives privileged creators the creator role`() {
+        val creator = RoomMemberMapper.map(aRustRoomMember(A_USER_ID), privilegedCreators = setOf(A_USER_ID))
+        assertThat(creator.role).isEqualTo(RoomMember.Role.Owner(isCreator = true))
+        assertThat(creator.powerLevel).isEqualTo(RoomMember.Role.Owner(isCreator = true).powerLevel)
+
+        val other = RoomMemberMapper.map(aRustRoomMember(A_USER_ID_2), privilegedCreators = setOf(A_USER_ID))
+        assertThat(other.role).isEqualTo(RoomMember.Role.User)
+        assertThat(other.powerLevel).isEqualTo(0L)
     }
 }

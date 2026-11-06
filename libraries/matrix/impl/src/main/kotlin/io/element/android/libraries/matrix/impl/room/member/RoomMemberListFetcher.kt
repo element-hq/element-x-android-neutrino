@@ -8,6 +8,7 @@
 
 package io.element.android.libraries.matrix.impl.room.member
 
+import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.room.RoomMember
 import io.element.android.libraries.matrix.api.room.RoomMembersState
 import io.element.android.libraries.matrix.api.room.roomMembers
@@ -33,6 +34,7 @@ import kotlin.coroutines.coroutineContext
 internal class RoomMemberListFetcher(
     private val room: RoomInterface,
     private val dispatcher: CoroutineDispatcher,
+    private val privilegedCreators: () -> Set<UserId> = { emptySet() },
     private val pageSize: Int = 10_000,
 ) {
     enum class Source {
@@ -113,6 +115,7 @@ internal class RoomMemberListFetcher(
     }
 
     private suspend fun parseAndEmitMembers(roomMembersIterator: RoomMembersIterator): ImmutableList<RoomMember> {
+        val creators = privilegedCreators()
         return roomMembersIterator.use { iterator ->
             val results = buildList(capacity = roomMembersIterator.len().toInt()) {
                 while (true) {
@@ -121,7 +124,7 @@ internal class RoomMemberListFetcher(
                     coroutineContext.ensureActive()
                     val chunk = iterator.nextChunk(pageSize.toUInt())
                     // Load next chunk. If null (no more items), exit the loop
-                    val members = chunk?.map(RoomMemberMapper::map) ?: break
+                    val members = chunk?.map { RoomMemberMapper.map(it, creators) } ?: break
                     addAll(members)
                     Timber.i("Loaded first $size members for room $roomId")
                 }

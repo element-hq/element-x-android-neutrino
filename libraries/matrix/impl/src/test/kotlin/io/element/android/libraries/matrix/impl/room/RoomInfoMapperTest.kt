@@ -250,4 +250,9 @@ class RoomInfoMapperTest {
         assertThat(RustRoomNotificationMode.MENTIONS_AND_KEYWORDS_ONLY.map()).isEqualTo(RoomNotificationMode.MENTIONS_AND_KEYWORDS_ONLY)
         assertThat(RustRoomNotificationMode.MUTE.map()).isEqualTo(RoomNotificationMode.MUTE)
     }
+
+    @Test
+    fun `privilegedCreatorRole is set even if the SDK does not set it`() {
+        assertThat(RoomInfoMapper().map(aRustRoomInfo(roomVersion = "n", privilegedCreatorsRole = false)).privilegedCreatorRole).isTrue()
+    }
 }

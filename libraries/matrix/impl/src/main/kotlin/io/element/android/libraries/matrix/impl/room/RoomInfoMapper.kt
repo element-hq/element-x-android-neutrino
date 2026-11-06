@@ -77,7 +77,8 @@ class RoomInfoMapper {
             historyVisibility = it.historyVisibility.map(),
             successorRoom = it.successorRoom?.map(),
             roomVersion = it.roomVersion,
-            privilegedCreatorRole = it.privilegedCreatorsRole,
+            // Neutrino's room versions all have v12 creator rules, but custom ids the SDK has no rules for.
+            privilegedCreatorRole = true,
             isLowPriority = it.isLowPriority,
             activeCallIntentConsensus = it.activeRoomCallConsensusIntent.map(),
             fullyReadEventId = it.fullyReadEventId?.let(::EventId)

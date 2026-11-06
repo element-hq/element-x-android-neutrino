@@ -19,17 +19,19 @@ import org.matrix.rustcomponents.sdk.MembershipState as RustMembershipState
 import org.matrix.rustcomponents.sdk.RoomMember as RustRoomMember
 
 object RoomMemberMapper {
-    fun map(roomMember: RustRoomMember): RoomMember {
-        val powerLevel = roomMember.powerLevel.into()
+    fun map(roomMember: RustRoomMember, privilegedCreators: Set<UserId> = emptySet()): RoomMember {
+        val userId = UserId(roomMember.userId)
+        val creatorRole = RoomMember.Role.Owner(isCreator = true).takeIf { userId in privilegedCreators }
+        val powerLevel = creatorRole?.powerLevel ?: roomMember.powerLevel.into()
         return RoomMember(
-            userId = UserId(roomMember.userId),
+            userId = userId,
             displayName = roomMember.displayName,
             avatarUrl = roomMember.avatarUrl,
             membership = mapMembership(roomMember.membership),
             isNameAmbiguous = roomMember.isNameAmbiguous,
             powerLevel = powerLevel,
             isIgnored = roomMember.isIgnored,
-            role = mapRole(roomMember.suggestedRoleForPowerLevel, powerLevel),
+            role = creatorRole ?: mapRole(roomMember.suggestedRoleForPowerLevel, powerLevel),
             membershipChangeReason = roomMember.membershipChangeReason,
             isServiceMember = roomMember.isServiceMember,
             displayedStatus = DisplayedStatus.from(roomMember.status, roomMember.call),
