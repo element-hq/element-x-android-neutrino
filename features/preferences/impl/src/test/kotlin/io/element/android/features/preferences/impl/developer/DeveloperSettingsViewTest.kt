@@ -87,12 +87,14 @@ class DeveloperSettingsViewTest : RobolectricTest() {
 private fun AndroidComposeUiTest<ComponentActivity>.setDeveloperSettingsView(
     state: DeveloperSettingsState,
     onPushHistoryClick: () -> Unit = EnsureNeverCalled(),
+    onNeutrinoPeersClick: () -> Unit = EnsureNeverCalled(),
     onBackClick: () -> Unit = EnsureNeverCalled()
 ) {
     setContent {
         DeveloperSettingsView(
             state = state,
             onPushHistoryClick = onPushHistoryClick,
+            onNeutrinoPeersClick = onNeutrinoPeersClick,
             onBackClick = onBackClick,
         )
     }

@@ -366,25 +366,23 @@ class SyncOrchestratorTest {
     }
 
     @Test
-    fun `when network is offline, sync service starts anyway (embedded homeserver)`() = runTest {
+    fun `when network is offline, sync service should not start`() = runTest {
         val startSyncRecorder = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
         val syncService = FakeSyncService(initialSyncState = SyncState.Idle).apply {
             startSyncLambda = startSyncRecorder
         }
         val networkMonitor = FakeNetworkMonitor(initialStatus = NetworkStatus.Disconnected)
-        val appForegroundStateService = FakeAppForegroundStateService(initialForegroundValue = true)
         val syncOrchestrator = createSyncOrchestrator(
             matrixClient = FakeMatrixClient(syncService = syncService),
             networkMonitor = networkMonitor,
-            appForegroundStateService = appForegroundStateService,
         )
 
         // We start observing
         syncOrchestrator.observeStates()
 
-        // The homeserver is on localhost, so Android network state must not gate the sync loop
+        // This should still not trigger a sync, since there is no network
         advanceTimeBy(10.seconds)
-        startSyncRecorder.assertions().isCalledOnce()
+        startSyncRecorder.assertions().isNeverCalled()
     }
 
     @Test
@@ -526,7 +524,7 @@ class SyncOrchestratorTest {
     }
 
     @Test
-    fun `when the sync service is in error and there is no network, it is restarted anyway (embedded homeserver)`() = runTest {
+    fun `when the sync service is in error but there is no network, it is not restarted`() = runTest {
         val startSyncRecorder = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
         val syncService = FakeSyncService(initialSyncState = SyncState.Error).apply {
             startSyncLambda = startSyncRecorder
@@ -540,9 +538,8 @@ class SyncOrchestratorTest {
         // We start observing
         syncOrchestrator.observeStates()
 
-        // The homeserver is on localhost, so Android network state must not gate the restart
-        advanceTimeBy(FIRST_RESTART_DELAY * 3 / 2)
-        startSyncRecorder.assertions().isCalledOnce()
+        advanceTimeBy(RESTART_BACKOFF_DELAYS.last() * 2)
+        startSyncRecorder.assertions().isNeverCalled()
     }
 
     private fun TestScope.createSyncOrchestrator(

@@ -136,14 +136,9 @@ class SyncOrchestrator(
             Timber.tag(tag).d("isAppActive=$isAppActive, isNetworkAvailable=$isNetworkAvailable")
             if (syncState == SyncState.Running && !isAppActive) {
                 SyncStateAction.StopSync
-            } else if (syncState == SyncState.Idle && isAppActive) {
-                // The homeserver is embedded and reached over localhost, so client-server
-                // connectivity never depends on Android network state; federation reachability
-                // is the server's concern (BLE/iroh). Gating restarts on isNetworkAvailable
-                // permanently wedged the sync loop after lock/unlock on devices without an
-                // internet-validated network.
+            } else if (syncState == SyncState.Idle && isAppActive && isNetworkAvailable) {
                 SyncStateAction.StartSync
-            } else if (syncState == SyncState.Error && isAppActive) {
+            } else if (syncState == SyncState.Error && isAppActive && isNetworkAvailable) {
                 // The sync service has given up, for instance because the homeserver has expired our sliding sync
                 // session and answered 400 M_UNKNOWN_POS. Nothing else will ever restart it, so do it from here,
                 // else the application is stuck until its data is cleared.
