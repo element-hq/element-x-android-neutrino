@@ -10,7 +10,7 @@ package config
 
 object BuildTimeConfig {
     const val APPLICATION_ID = "io.element.android.xneutrino"
-    const val APPLICATION_NAME = "Element X Neutrino"
+    const val APPLICATION_NAME = "Ta3ala Eshrab Shay"
     val METADATA_HOST_REVERSED: String? = null
     val OAUTH_CLIENT_URL_PATH: String? = "apps/android"
     val URL_WEBSITE: String? = null
