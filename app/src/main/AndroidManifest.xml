@@ -37,7 +37,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ElementX"
+        android:theme="@style/Theme.Ta3alaEshrabShay"
         tools:targetApi="33">
 
         <meta-data
@@ -71,7 +71,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
-            android:theme="@style/Theme.ElementX.Splash"
+            android:theme="@style/Theme.Ta3alaEshrabShay.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
