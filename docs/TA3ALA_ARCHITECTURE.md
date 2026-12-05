@@ -2,7 +2,7 @@
 
 Project name: **Ta3alaEshrabShay** (تعالى اشرب شاي)
 
-This document records the product constraints and the first implementation decisions for this fork.
+This document records product constraints, source-audited facts, and implementation decisions. It is a living engineering baseline, not a claim that planned features are already implemented.
 
 ## Non-negotiable product constraints
 
@@ -19,14 +19,14 @@ This document records the product constraints and the first implementation decis
 
 Matrix's conventional Client-Server model assumes a homeserver. This project is based on the Element X Android Neutrino experimental fork because it contains a Neutrino networking service. We must not describe conventional Matrix federation/client-server behavior as serverless. Any feature that requires a central Matrix homeserver or a relay is out of scope unless the product owner explicitly changes this constraint.
 
-The existing Neutrino integration must be audited before relying on it for internet-wide direct connectivity. LAN/Bluetooth peer discovery does not by itself prove that two arbitrary devices behind carrier-grade NAT can connect over the public internet. No TURN/SFU/relay fallback is permitted. Direct-connect limitations must be visible to users.
+The source audit confirms that this fork starts an embedded Neutrino instance through `io.element.neutrino.ble.startBle(...)`, initializes the BLE backend, exposes a snapshot of peers discovered over the BLE mesh, and configures a low-bandwidth CoAP/UDP federation sidecar. The Kotlin service comments describe the peer path as BLE/LAN via iroh. This is not evidence that arbitrary devices on the public internet can connect directly across CGNAT. Test the actual path on physical devices and inspect packet captures before making reachability claims. No hosted TURN/SFU/relay fallback is permitted.\n\nUpstream Neutrino's own README explicitly warns that it is experimental and not secure for untrusted/public networks, does not interoperate with normal Matrix yet, and lacks E2EE and file transfer. The current integration sets `trustedNetwork = false`; this is not a substitute for a security review or a complete peer authentication/E2EE design. Do not use it for sensitive real-world communication until the security gaps are resolved.
 
 ## Repository reality at project start
 
 The upstream fork is an Android application:
 - Kotlin + Jetpack Compose UI.
 - Matrix Rust SDK integration.
-- Android-specific Neutrino service modules under `services/neutrino`.
+- Android-specific Neutrino service modules under `services/neutrino`, including BLE initialization, peer snapshots, federation capture, and the CoAP/UDP sidecar configuration.
 - Android Gradle build.
 - The current repository is not a C++/Qt application and does not currently provide a Windows desktop client.
 
@@ -56,7 +56,7 @@ Do not rewrite the entire app in C++ as the first step. Preserve the working And
    - Use chunked transfer, per-chunk hashes, a durable transfer manifest, retry and resume.
    - Use lossless compression (for example Zstandard) only when it reduces size; already-compressed media may not shrink.
    - Preserve the original file unless the user explicitly chooses a compressed copy. Never promise that compression always saves space.
-   - Encrypt data in transit and protect local metadata/keys.
+   - Define and implement authenticated peer identity, a reviewed secure handshake, encryption in transit, replay protection, and local key protection before claiming E2EE. Neutrino's current upstream state does not provide this.
 
 5. **Room media player**
    - Local playback is local and does not consume network bandwidth.
@@ -73,7 +73,7 @@ Do not rewrite the entire app in C++ as the first step. Preserve the working And
 ### M1 — Direct-peer proof of concept
 - Trace Neutrino discovery and transport code.
 - Add instrumentation for peer discovery, handshake, direct path, reconnect and failure reasons.
-- Test same-LAN, Wi-Fi-to-mobile, mobile-to-mobile and CGNAT scenarios.
+- Test BLE discovery, same-LAN, Wi-Fi-to-mobile, mobile-to-mobile and CGNAT scenarios. Record which transport actually carries each packet; do not infer direct connectivity from a peer appearing in the discovery list.
 - Verify with packet captures/logging that no relay or central media path is used.
 
 ### M2 — Resumable local file transfer
