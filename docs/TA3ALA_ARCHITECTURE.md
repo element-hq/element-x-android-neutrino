@@ -97,3 +97,14 @@ Do not rewrite the entire app in C++ as the first step. Preserve the working And
 - No TURN, SFU, server relay or cloud storage is contacted.
 - A forced disconnect is reported clearly and does not trigger hidden relaying.
 - Logs identify discovery, handshake, direct transport, reconnect and failure state.
+
+
+## Blocking source-audit finding (2026-12-05)
+
+The inherited transport is **not yet proven to satisfy the direct-only requirement**. The source currently contains an explicit comment in `services/neutrino/impl/.../NeutrinoNetwork.kt` stating that peers are reached over a `relay tunnel (BLE/LAN via iroh)`. The `DefaultNeutrinoService` starts the native BLE backend with `startBle(...)` and configures the low-bandwidth federation sidecar. A BLE peer-discovery result is not proof that application payloads use a direct peer-to-peer path, and the term “relay tunnel” is a red flag against the product's no-relay constraint.
+
+**Do not ship or describe this transport as compliant with the no-relay requirement until its native iroh/BLE implementation and packet captures establish the actual route.** The next implementation gate is to trace the native transport dependency and determine whether the relay is a hosted third-party relay, a peer-operated forwarding hop, or merely a code comment describing a local transport abstraction. If it is a hosted relay, replace/disable that path; do not silently fall back to it. A direct-only connection may fail for peers behind incompatible NAT/CGNAT, and the UI must report that failure.
+
+### Scope boundary for the current branch
+
+No P2P file-transfer protocol, authenticated peer handshake, production E2EE, multi-party voice transport, Windows client, or complete product UI has been implemented by the documentation commits. The repository still inherits the upstream Element X Android app. The work must be added as tested code in subsequent commits; this document is not evidence of feature completion.
