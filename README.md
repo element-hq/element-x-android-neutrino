@@ -30,7 +30,7 @@ The intended product includes:
 This repository is based on [Element X Android Neutrino](https://github.com/element-hq/element-x-android-neutrino):
 - Android app written primarily in Kotlin and Jetpack Compose.
 - Matrix Rust SDK integration.
-- Embedded Neutrino component, with an Android BLE/i​​roh federation transport and a low-bandwidth CoAP/UDP sidecar in the current fork.
+- Embedded Neutrino component, with an Android BLE and iroh federation transport and a low-bandwidth CoAP/UDP sidecar in the current fork.
 - The current code is **not** a C++/Qt application and does **not** include a Windows desktop client.
 
 Neutrino is an experimental embedded Matrix homeserver, not a complete production messenger. Upstream explicitly documents that it is not secure for untrusted/public networks, does not interoperate with normal Matrix yet, and currently lacks end-to-end encryption and file transfer. Therefore, this repository must not be presented as secure or production-ready until those gaps are addressed and independently tested. See the [Neutrino upstream README](https://github.com/element-hq/neutrino).
@@ -41,7 +41,7 @@ Neutrino is an experimental embedded Matrix homeserver, not a complete productio
 |---|---|
 | Android source foundation | Present (inherited from upstream) |
 | Embedded Neutrino service | Present; experimental |
-| BLE/i​​roh peer discovery and federation path | Present in inherited integration; needs controlled device-to-device validation |
+| BLE and iroh peer discovery and federation path | Present in inherited integration; needs controlled device-to-device validation |
 | Public-internet direct connectivity across arbitrary NAT/CGNAT | Not proven |
 | Authenticated peer identity and production E2EE | Not complete / not verified |
 | Resumable P2P file transfer | Not implemented as a Ta3ala feature |
