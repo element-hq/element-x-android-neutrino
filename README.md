@@ -1,45 +1,48 @@
-# Element X Android (Neutrino)
+# تعالى اشرب شاي | Ta3ala Eshrab Shay
 
-P2P Fork of [Element X Android](https://github.com/element-hq/element-x-android), imported as a snapshot of `v26.05.2`.
+**An Arabic-first community chat app built on Matrix and the Element X Android (Neutrino) codebase.**
 
-Element X Android is a [Matrix](https://matrix.org/) client built on the [Matrix Rust SDK](https://github.com/matrix-org/matrix-rust-sdk), targeting devices running Android 7+. The UI layer is written using [Jetpack Compose](https://developer.android.com/jetpack/compose), and the navigation is managed using [Appyx](https://github.com/bumble-tech/appyx).
+Ta3ala Eshrab Shay is a customized Android client based on [Element X Android](https://github.com/element-hq/element-x-android). The project retains the upstream Kotlin, Jetpack Compose, Matrix Rust SDK, and Appyx foundations while introducing its own Egyptian-inspired visual identity.
 
-## Table of contents
+> **Project status:** This repository currently includes a branding and Android app-icon asset update. A complete redesign of chat, room, member, and voice-channel screens is still separate work and should not be considered complete yet.
 
-<!--- TOC -->
+## Visual identity
 
-* [Rust SDK](#rust-sdk)
-* [Minimum SDK version](#minimum-sdk-version)
-* [Build instructions](#build-instructions)
-* [Copyright and License](#copyright-and-license)
+The current identity is based on the supplied orange artwork and blue ornamental sign:
 
-<!--- END -->
+- **Primary orange:** `#FF6900`
+- **Brand motif:** Egyptian tea gathering, hospitality, and conversation
+- **Logo assets:** updated app logo, onboarding artwork, and launcher icon resources
+- **Android launcher:** density-specific icons, round icons, monochrome icons, and adaptive icon backgrounds
 
-## Rust SDK
+The branding update is documented in [BRANDING_UPDATE_V2_AR.md](BRANDING_UPDATE_V2_AR.md).
 
-Element X leverages the [Matrix Rust SDK](https://github.com/matrix-org/matrix-rust-sdk) through an FFI layer that the final client can directly import and use.
+## Technology
 
-## Minimum SDK version
+- **Language:** Kotlin
+- **UI:** Jetpack Compose
+- **Messaging protocol:** Matrix
+- **SDK:** Matrix Rust SDK through its Android FFI layer
+- **Navigation:** Appyx
+- **Minimum Android version:** Android 7.0 (API 24), inherited from the upstream project
 
-Element X Android requires a minimum SDK version of 24 (Android 7.0, Nougat).
+## Build
 
-## Build instructions
+1. Clone this repository.
+2. Open the project in Android Studio.
+3. Select the `app` run/build configuration.
+4. Allow Gradle to sync, then build the required app variant.
 
-Just clone the project and open it in Android Studio. Make sure to select the
-`app` configuration when building (as we also have sample apps in the project).
+For local Matrix Rust SDK development, see the upstream-derived [developer onboarding guide](docs/_developer_onboarding.md).
 
-To build against a local copy of the Rust SDK, see the [Developer
-onboarding](docs/_developer_onboarding.md#building-the-sdk-locally) instructions.
+## Upstream project
 
-## Copyright and License
+This project is derived from [Element X Android](https://github.com/element-hq/element-x-android). The upstream architecture and applicable notices are retained. Please review the repository's [LICENSE](LICENSE) and [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) files before redistributing or using the code.
 
-Copyright (c) 2025 - 2026 Element Creations Ltd.
-Copyright (c) 2022 - 2025 New Vector Ltd.
+## Current branding scope
 
-This software is dual licensed by Element Creations Ltd (Element). It can be used either:
+The current branding package updates the logo artwork, onboarding logo resources, Android launcher icon assets, and splash-screen colors. It does **not** claim that every Compose screen has already been re-themed. A full design-system and screen-level refresh requires its own implementation and UI verification.
 
-(1) for free under the terms of the GNU Affero General Public License (as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version); OR
+## Copyright and license
 
-(2) under the terms of a paid-for Element Commercial License agreement between you and Element (the terms of which may vary depending on what you and Element have agreed to).
-
-Unless required by applicable law or agreed to in writing, software distributed under the Licenses is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the Licenses for the specific language governing permissions and limitations under the Licenses.
+Copyright notices and licensing terms from the upstream Element X Android project remain applicable. See [LICENSE](LICENSE) and [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) for the complete terms.
