@@ -15,7 +15,6 @@ import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
 import io.element.android.libraries.matrix.ui.components.aMatrixUserList
 import io.element.android.libraries.matrix.ui.media.AvatarAction
-import io.element.android.libraries.matrix.ui.room.address.RoomAddressValidity
 import io.element.android.libraries.permissions.api.PermissionsState
 import io.element.android.libraries.permissions.api.aPermissionsState
 import io.element.android.libraries.previewutils.room.aSpaceRoom
@@ -57,29 +56,6 @@ open class ConfigureRoomStatePreviewParam : PreviewParameterProvider<ConfigureRo
                         joinRuleItem = JoinRuleItem.PublicVisibility.AskToJoin,
                     ),
                 ),
-                roomAddressValidity = RoomAddressValidity.NotAvailable,
-            ),
-            aConfigureRoomState(
-                config = CreateRoomConfig(
-                    roomName = "Room 101",
-                    topic = "Room topic for this room when the text goes onto multiple lines and is really long, there shouldn’t be more than 3 lines",
-                    visibilityState = RoomVisibilityState.Public(
-                        roomAddress = RoomAddress.AutoFilled("Room-101"),
-                        joinRuleItem = JoinRuleItem.PublicVisibility.AskToJoin,
-                    ),
-                ),
-                roomAddressValidity = RoomAddressValidity.InvalidSymbols,
-            ),
-            aConfigureRoomState(
-                config = CreateRoomConfig(
-                    roomName = "Room 101",
-                    topic = "Room topic for this room when the text goes onto multiple lines and is really long, there shouldn’t be more than 3 lines",
-                    visibilityState = RoomVisibilityState.Public(
-                        roomAddress = RoomAddress.AutoFilled("Room-101"),
-                        joinRuleItem = JoinRuleItem.PublicVisibility.AskToJoin,
-                    ),
-                ),
-                roomAddressValidity = RoomAddressValidity.Valid,
             ),
             aConfigureRoomState(
                 isSpace = true,
@@ -91,7 +67,6 @@ open class ConfigureRoomStatePreviewParam : PreviewParameterProvider<ConfigureRo
                         joinRuleItem = JoinRuleItem.PublicVisibility.Public,
                     ),
                 ),
-                roomAddressValidity = RoomAddressValidity.Valid,
             ),
             aConfigureRoomState(
                 config = CreateRoomConfig(
@@ -103,7 +78,6 @@ open class ConfigureRoomStatePreviewParam : PreviewParameterProvider<ConfigureRo
                     ),
                 ),
                 spaces = listOf(aSpaceRoom()),
-                roomAddressValidity = RoomAddressValidity.Valid,
             ),
             aConfigureRoomState(
                 config = CreateRoomConfig(
@@ -115,7 +89,6 @@ open class ConfigureRoomStatePreviewParam : PreviewParameterProvider<ConfigureRo
                     ),
                 ),
                 spaces = listOf(aSpaceRoom()),
-                roomAddressValidity = RoomAddressValidity.Valid,
             ),
         )
 }
@@ -128,7 +101,6 @@ fun aConfigureRoomState(
     createRoomAction: AsyncAction<RoomId> = AsyncAction.Uninitialized,
     cameraPermissionState: PermissionsState = aPermissionsState(showDialog = false),
     homeserverName: String = "matrix.org",
-    roomAddressValidity: RoomAddressValidity = RoomAddressValidity.Valid,
     availableVisibilityOptions: List<JoinRuleItem> = if (config.parentSpace != null) {
         listOfNotNull(
             JoinRuleItem.PrivateVisibility.Restricted(config.parentSpace.roomId),
@@ -151,7 +123,6 @@ fun aConfigureRoomState(
     createRoomAction = createRoomAction,
     cameraPermissionState = cameraPermissionState,
     homeserverName = homeserverName,
-    roomAddressValidity = roomAddressValidity,
     availableJoinRules = availableVisibilityOptions.toImmutableList(),
     spaces = spaces.toImmutableList(),
     eventSink = eventSink,

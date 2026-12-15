@@ -111,7 +111,7 @@ class SecurityAndPrivacyPresenterTest {
             }
             with(awaitItem()) {
                 assertThat(editedSettings.roomAccess).isEqualTo(SecurityAndPrivacyRoomAccess.Anyone)
-                assertThat(showRoomVisibilitySections).isTrue()
+                assertThat(showRoomVisibilitySections).isFalse()
                 assertThat(canBeSaved).isTrue()
                 eventSink(SecurityAndPrivacyEvent.ChangeRoomAccess(SecurityAndPrivacyRoomAccess.InviteOnly))
             }
@@ -692,7 +692,7 @@ class SecurityAndPrivacyPresenterTest {
     }
 
     @Test
-    fun `present - room visibility is configurable for AskToJoinWithSpaceMember`() = runTest {
+    fun `present - room visibility is not configurable for AskToJoinWithSpaceMember`() = runTest {
         val room = FakeJoinedRoom(
             baseRoom = FakeBaseRoom(
                 roomPermissions = roomPermissions(),
@@ -710,15 +710,10 @@ class SecurityAndPrivacyPresenterTest {
             skipItems(1)
             with(awaitItem()) {
                 assertThat(editedSettings.roomAccess).isInstanceOf(SecurityAndPrivacyRoomAccess.AskToJoinWithSpaceMember::class.java)
-                assertThat(showRoomVisibilitySections).isTrue()
+                assertThat(showRoomVisibilitySections).isFalse()
             }
             with(awaitItem()) {
                 assertThat(editedSettings.isVisibleInRoomDirectory).isEqualTo(AsyncData.Success(false))
-                eventSink(SecurityAndPrivacyEvent.ToggleRoomVisibility)
-            }
-            with(awaitItem()) {
-                assertThat(editedSettings.isVisibleInRoomDirectory).isEqualTo(AsyncData.Success(true))
-                assertThat(canBeSaved).isTrue()
             }
         }
     }

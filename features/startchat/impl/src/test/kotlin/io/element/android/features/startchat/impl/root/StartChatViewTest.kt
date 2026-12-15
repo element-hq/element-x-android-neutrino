@@ -16,7 +16,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
-import io.element.android.features.startchat.impl.R
 import io.element.android.features.startchat.impl.userlist.aRecentDirectRoomList
 import io.element.android.features.startchat.impl.userlist.aUserListState
 import io.element.android.libraries.matrix.api.core.RoomId
@@ -98,35 +97,6 @@ class StartChatViewTest : RobolectricTest() {
             onNodeWithText(firstRoom.matrixUser.getBestName()).performClick()
         }
     }
-
-    @Config(qualifiers = "h1024dp")
-    @Test
-    fun `clicking on Join room by address invokes the expected callback`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<StartChatEvent>(expectEvents = false)
-        ensureCalledOnce {
-            setStartChatView(
-                aCreateRoomRootState(
-                    eventSink = eventsRecorder,
-                ),
-                onJoinRoomByAddressClick = it
-            )
-            clickOn(R.string.screen_start_chat_join_room_by_address_action)
-        }
-    }
-
-    @Test
-    fun `clicking on room directory invokes the expected callback`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<StartChatEvent>(expectEvents = false)
-        ensureCalledOnce {
-            setStartChatView(
-                aCreateRoomRootState(
-                    eventSink = eventsRecorder,
-                ),
-                onRoomDirectorySearchClick = it
-            )
-            clickOn(R.string.screen_room_directory_search_title)
-        }
-    }
 }
 
 private fun AndroidComposeUiTest<ComponentActivity>.setStartChatView(
@@ -135,8 +105,6 @@ private fun AndroidComposeUiTest<ComponentActivity>.setStartChatView(
     onNewRoomClick: () -> Unit = EnsureNeverCalled(),
     onOpenDM: (RoomId) -> Unit = EnsureNeverCalledWithParam(),
     onInviteFriendsClick: () -> Unit = EnsureNeverCalled(),
-    onJoinRoomByAddressClick: () -> Unit = EnsureNeverCalled(),
-    onRoomDirectorySearchClick: () -> Unit = EnsureNeverCalled(),
 ) {
     setContent {
         StartChatView(
@@ -145,8 +113,6 @@ private fun AndroidComposeUiTest<ComponentActivity>.setStartChatView(
             onNewRoomClick = onNewRoomClick,
             onOpenDM = onOpenDM,
             onInviteFriendsClick = onInviteFriendsClick,
-            onJoinByAddressClick = onJoinRoomByAddressClick,
-            onRoomDirectorySearchClick = onRoomDirectorySearchClick,
         )
     }
 }
