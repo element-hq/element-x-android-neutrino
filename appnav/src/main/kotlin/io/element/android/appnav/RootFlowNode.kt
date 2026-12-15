@@ -145,7 +145,7 @@ class RootFlowNode(
     // hand (a hard gate); otherwise the CS listener never binds and startup hangs.
     private val neutrinoPrerequisitesMet = MutableStateFlow(false)
 
-    // The embedded server's fatal startup error, surfaced on the splash as a dialog.
+    // The embedded server's fatal startup error, shown on the splash in place of the spinner.
     // Set when the homeserver fails to come up (e.g. its persisted server_name no
     // longer matches the identity it is booting under); we then stay on the splash
     // rather than routing into an app with no reachable homeserver behind it.

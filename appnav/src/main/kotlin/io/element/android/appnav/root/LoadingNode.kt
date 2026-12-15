@@ -47,7 +47,6 @@ import com.bumble.appyx.core.node.Node
 import com.bumble.appyx.core.node.node
 import io.element.android.appnav.R
 import io.element.android.compound.theme.ElementTheme
-import io.element.android.libraries.designsystem.components.dialogs.ErrorDialog
 import io.element.android.libraries.designsystem.theme.components.Button
 import io.element.android.libraries.designsystem.theme.components.CircularProgressIndicator
 import io.element.android.libraries.designsystem.theme.components.OutlinedButton
@@ -94,7 +93,7 @@ private fun NeutrinoStartupView(
 ) {
     val context = LocalContext.current
     val latestOnNeutrinoReadyToStart by rememberUpdatedState(onNeutrinoReadyToStart)
-    val fatalError by startupError.collectAsState()
+    val fatalError = startupError.collectAsState().value
     var granted by remember { mutableStateOf(context.hasBlePermissions()) }
     var bluetoothOn by remember { mutableStateOf(context.isBluetoothOn()) }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -144,6 +143,12 @@ private fun NeutrinoStartupView(
         }
     }
     when {
+        // A fatal startup failure leaves the CS listener unbound and RootFlowNode does not
+        // route past the splash, so the error replaces the spinner rather than overlaying it.
+        fatalError != null -> StartupErrorView(
+            error = fatalError,
+            modifier = modifier,
+        )
         !granted -> BlePermissionGate(
             onGrant = { permissionLauncher.launch(blePermissions) },
             onOpenSettings = { context.startActivity(context.appDetailsSettingsIntent()) },
@@ -156,17 +161,34 @@ private fun NeutrinoStartupView(
         )
         else -> LoadingView(modifier)
     }
-    // A fatal startup failure the server reports asynchronously (e.g. a server_name
-    // mismatch against the data already on disk) leaves the CS listener unbound, so
-    // the spinner would otherwise stay up forever. Surface the message over it.
-    var errorDismissed by remember { mutableStateOf(false) }
-    fatalError?.let { error ->
-        if (!errorDismissed) {
-            ErrorDialog(
-                content = error,
-                onSubmit = { errorDismissed = true },
-            )
-        }
+}
+
+@Composable
+private fun StartupErrorView(
+    error: String,
+    modifier: Modifier = Modifier,
+) = Box(
+    modifier = modifier
+        .fillMaxSize()
+        .background(ElementTheme.colors.bgCanvasDefault),
+    contentAlignment = Alignment.Center,
+) {
+    Column(
+        modifier = Modifier.padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(id = R.string.screen_neutrino_startup_error_title),
+            style = ElementTheme.typography.fontHeadingSmMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = error,
+            style = ElementTheme.typography.fontBodyMdRegular,
+            color = ElementTheme.colors.textSecondary,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
