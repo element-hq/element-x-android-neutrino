@@ -28,7 +28,6 @@ import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.createroom.CreateRoomParameters
 import io.element.android.libraries.matrix.api.room.RoomInfo
-import io.element.android.libraries.matrix.api.room.alias.ResolvedRoomAlias
 import io.element.android.libraries.matrix.api.room.alias.RoomAliasHelper
 import io.element.android.libraries.matrix.api.room.join.JoinRule
 import io.element.android.libraries.matrix.api.room.powerlevels.RoomPowerLevels
@@ -43,7 +42,6 @@ import io.element.android.libraries.matrix.test.room.aRoomInfo
 import io.element.android.libraries.matrix.test.room.alias.FakeRoomAliasHelper
 import io.element.android.libraries.matrix.test.spaces.FakeSpaceService
 import io.element.android.libraries.matrix.ui.media.AvatarAction
-import io.element.android.libraries.matrix.ui.room.address.RoomAddressValidity
 import io.element.android.libraries.mediapickers.api.PickerProvider
 import io.element.android.libraries.mediapickers.test.FakePickerProvider
 import io.element.android.libraries.mediaupload.api.MediaPreProcessor
@@ -64,10 +62,8 @@ import io.element.android.tests.testutils.robolectric.RobolectricTest
 import io.element.android.tests.testutils.test
 import io.mockk.mockk
 import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -420,68 +416,6 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun `present - address is invalid when format is invalid`() = runTest {
-        val aliasHelper = FakeRoomAliasHelper(
-            isRoomAliasValidLambda = { false }
-        )
-        val presenter = createConfigureRoomPresenter(
-            roomAliasHelper = aliasHelper
-        )
-        presenter.test {
-            val initialState = initialState()
-            initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
-            skipItems(1)
-            initialState.eventSink(ConfigureRoomEvent.RoomAddressChanged("invalid address"))
-            skipItems(1)
-            advanceUntilIdle()
-            awaitItem().also { state ->
-                assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.InvalidSymbols)
-            }
-        }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun `present - address is not available when alias is not available`() = runTest {
-        val fakeMatrixClient = createMatrixClient(isAliasAvailable = false)
-        val presenter = createConfigureRoomPresenter(
-            matrixClient = fakeMatrixClient,
-        )
-        presenter.test {
-            val initialState = initialState()
-            initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
-            skipItems(1)
-            initialState.eventSink(ConfigureRoomEvent.RoomAddressChanged("address"))
-            skipItems(1)
-            advanceUntilIdle()
-            awaitItem().also { state ->
-                assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.NotAvailable)
-            }
-        }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun `present - address is valid when alias is available and format is valid`() = runTest {
-        val fakeMatrixClient = createMatrixClient(isAliasAvailable = true)
-        val presenter = createConfigureRoomPresenter(
-            matrixClient = fakeMatrixClient,
-        )
-        presenter.test {
-            val initialState = initialState()
-            initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
-            skipItems(1)
-            initialState.eventSink(ConfigureRoomEvent.RoomAddressChanged("address"))
-            skipItems(1)
-            advanceUntilIdle()
-            awaitItem().also { state ->
-                assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.Valid)
-            }
-        }
-    }
-
     @Test
     fun `present - when a space is selected, the selected join rule is reset to private`() = runTest {
         val presenter = createConfigureRoomPresenter()
@@ -586,20 +520,11 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
     }
 
     private fun createMatrixClient(
-        isAliasAvailable: Boolean = true,
         spaceService: FakeSpaceService = FakeSpaceService(
             editableSpacesResult = { Result.success(emptyList()) }
         ),
     ) = FakeMatrixClient(
         userIdServerNameLambda = { "matrix.org" },
-        resolveRoomAliasResult = {
-            val resolvedRoomAlias = if (isAliasAvailable) {
-                Optional.empty()
-            } else {
-                Optional.of(ResolvedRoomAlias(A_ROOM_ID, emptyList()))
-            }
-            Result.success(resolvedRoomAlias)
-        },
         spaceService = spaceService,
     )
 
@@ -628,7 +553,6 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
         mediaPreProcessor = mediaPreProcessor,
         analyticsService = analyticsService,
         permissionsPresenterFactory = FakePermissionsPresenterFactory(permissionsPresenter),
-        roomAliasHelper = roomAliasHelper,
         featureFlagService = FakeFeatureFlagService(
             mapOf(FeatureFlags.Knock.key to isKnockFeatureEnabled)
         ),

@@ -47,6 +47,7 @@ fun RoomPermissions.securityAndPrivacyPermissions(): SecurityAndPrivacyPermissio
         canChangeRoomAccess = canOwnUserSendState(StateEventType.RoomJoinRules),
         canChangeHistoryVisibility = canOwnUserSendState(StateEventType.RoomHistoryVisibility),
         canChangeEncryption = canOwnUserSendState(StateEventType.RoomEncryption),
-        canChangeRoomVisibility = canOwnUserSendState(StateEventType.RoomCanonicalAlias),
+        // Neutrino has no room directory, so room addresses and directory visibility can't be configured.
+        canChangeRoomVisibility = false,
     )
 }

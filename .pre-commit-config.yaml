@@ -1,0 +1,145 @@
+# Local pre-commit hooks. See https://prek.j178.dev/installation/
+#
+#   prek install            # installs the pre-commit and pre-push hooks
+#   prek run --all-files    # run the pre-commit hooks against everything
+#   prek run --all-files --hook-stage pre-push
+#
+# On commit, formatting and the cheap checks run against the changed files.
+# On push, the Gradle quality, test and build jobs run.
+#
+# Not mirrored: the release bundle build (build.yml) and the Kover reports'
+# upload.
+
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-illegal-windows-names
+      - id: check-added-large-files
+      - id: fix-byte-order-marker
+      - id: check-toml
+      - id: check-yaml
+        args: [--allow-multiple-documents]  # .maestro flows
+      - id: check-json
+      - id: check-xml
+      - id: detect-private-key
+
+  # quality.yml: shellcheck
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning]
+
+  # quality.yml: zizmor. Without GH_TOKEN this skips the online audits that CI
+  # also runs.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.16.3
+    hooks:
+      - id: zizmor
+
+  - repo: local
+    hooks:
+
+      # quality.yml: checkScript
+      - id: forbidden-patterns
+        name: forbidden patterns
+        entry: ./tools/check/check_code_quality.sh
+        language: system
+        files: \.(kt|kts|xml)$|^tools/check/
+        pass_filenames: false
+
+      # quality.yml: checkScreenshot
+      - id: invalid-screenshots
+        name: invalid screenshots
+        entry: python3 ./tools/test/checkInvalidScreenshots.py
+        language: system
+        files: ^tests/uitests/src/test/snapshots/images/
+        pass_filenames: false
+
+      # quality.yml: docs. Regenerates the TOCs, so the hook fails when one
+      # changes.
+      - id: docs-toc
+        name: markdown TOCs
+        entry: python3 ./tools/docs/generate_toc.py
+        language: system
+        files: ^(docs/.*|[^/]*)\.md$
+
+      # quality.yml: checkDependencies
+      - id: dependencies
+        name: invalid dependencies
+        entry: python3 ./tools/dependencies/checkDependencies.py
+        language: system
+        files: \.(kts|toml)$
+        pass_filenames: false
+        stages: [pre-push]
+
+      # quality.yml: detekt
+      - id: detekt
+        name: detekt
+        entry: ./gradlew detekt --continue
+        language: system
+        files: &gradle-inputs \.(kt|kts|java|xml|toml|properties|pro|yml)$
+        pass_filenames: false
+        stages: [pre-push]
+
+      # quality.yml: konsist
+      - id: konsist
+        name: konsist tests
+        entry: ./gradlew :tests:konsist:testDebugUnitTest
+        language: system
+        files: *gradle-inputs
+        pass_filenames: false
+        stages: [pre-push]
+
+      # quality.yml: lint
+      - id: android-lint
+        name: Android lint
+        entry: >-
+          ./gradlew :app:compileGplayDebugKotlin :app:compileFdroidDebugKotlin
+          :app:lintGplayDebug :app:lintFdroidDebug lintDebug --continue
+        language: system
+        files: *gradle-inputs
+        pass_filenames: false
+        stages: [pre-push]
+
+      # quality.yml: compose
+      - id: compose-stability
+        name: compose stability
+        entry: ./tools/compose/check_stability.sh
+        language: system
+        files: *gradle-inputs
+        pass_filenames: false
+        stages: [pre-push]
+
+      # tests.yml
+      - id: unit-tests
+        name: unit tests and coverage
+        entry: >-
+          bash -c './gradlew :app:testGplayDebugUnitTest testDebugUnitTest -x :tests:konsist:testDebugUnitTest --continue
+          && ./gradlew :koverXmlReportMerged :koverHtmlReportMerged :koverVerifyAll -x testDebugUnitTest'
+        language: system
+        files: *gradle-inputs
+        pass_filenames: false
+        stages: [pre-push]
+      - id: screenshot-tests
+        name: screenshot tests
+        entry: ./gradlew verifyPaparazziDebug --continue
+        language: system
+        files: \.(kt|kts|xml|toml|png)$
+        pass_filenames: false
+        stages: [pre-push]
+
+      # build.yml: debug
+      - id: assemble-debug
+        name: assemble debug APKs
+        entry: ./gradlew :app:assembleGplayDebug :app:assembleFDroidDebug -PallWarningsAsErrors=true
+        language: system
+        files: *gradle-inputs
+        pass_filenames: false
+        stages: [pre-push]

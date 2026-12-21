@@ -70,7 +70,7 @@ class RustBaseRoom(
     // ...except getMember methods as it could quickly fill the roomDispatcher...
     private val roomMembersDispatcher = coroutineDispatchers.io.limitedParallelism(8)
 
-    internal val roomMemberListFetcher = RoomMemberListFetcher(innerRoom, roomMembersDispatcher)
+    internal val roomMemberListFetcher = RoomMemberListFetcher(innerRoom, roomMembersDispatcher, ::privilegedCreators)
 
     override val membersStateFlow: StateFlow<RoomMembersState> = roomMemberListFetcher.membersFlow
 
@@ -105,8 +105,9 @@ class RustBaseRoom(
     override suspend fun getMembers(limit: Int) = withContext(roomDispatcher) {
         runCatchingExceptions {
             innerRoom.members().use {
+                val creators = privilegedCreators()
                 it.nextChunk(limit.toUInt()).orEmpty().map { roomMember ->
-                    RoomMemberMapper.map(roomMember)
+                    RoomMemberMapper.map(roomMember, creators)
                 }
             }
         }
@@ -116,8 +117,9 @@ class RustBaseRoom(
         runCatchingExceptions {
             if (info().isDm) {
                 innerRoom.membersNoSync().use { members ->
+                    val creators = privilegedCreators()
                     members.nextChunk(members.len())
-                        ?.map(RoomMemberMapper::map)
+                        ?.map { RoomMemberMapper.map(it, creators) }
                         ?.firstOrNull { roomMember -> !roomMember.isServiceMember && roomMember.userId != sessionId && roomMember.membership.isActive() }
                 }
             } else {
@@ -128,7 +130,7 @@ class RustBaseRoom(
 
     override suspend fun getUpdatedMember(userId: UserId): Result<RoomMember> = withContext(roomDispatcher) {
         runCatchingExceptions {
-            RoomMemberMapper.map(innerRoom.member(userId.value))
+            RoomMemberMapper.map(innerRoom.member(userId.value), privilegedCreators())
         }
     }
 
@@ -147,11 +149,15 @@ class RustBaseRoom(
 
     override suspend fun userRole(userId: UserId): Result<RoomMember.Role> = withContext(roomDispatcher) {
         runCatchingExceptions {
-            val powerLevel = roomInfoFlow.value.roomPowerLevels?.powerLevelOf(userId) ?: 0L
-            RoomMemberMapper.mapRole(
-                role = innerRoom.suggestedRoleForUser(userId.value),
-                powerLevel = powerLevel,
-            )
+            if (userId in privilegedCreators()) {
+                RoomMember.Role.Owner(isCreator = true)
+            } else {
+                val powerLevel = roomInfoFlow.value.roomPowerLevels?.powerLevelOf(userId) ?: 0L
+                RoomMemberMapper.mapRole(
+                    role = innerRoom.suggestedRoleForUser(userId.value),
+                    powerLevel = powerLevel,
+                )
+            }
         }
     }
 
@@ -196,8 +202,13 @@ class RustBaseRoom(
 
     override suspend fun roomPermissions(): Result<RoomPermissions> = withContext(roomDispatcher) {
         runCatchingExceptions {
-            RustRoomPermissions(innerRoom.getPowerLevels())
+            RustRoomPermissions(innerRoom.getPowerLevels(), sessionId, privilegedCreators())
         }
+    }
+
+    private fun privilegedCreators(): Set<UserId> {
+        val info = roomInfoFlow.value
+        return if (info.privilegedCreatorRole) info.creators.toSet() else emptySet()
     }
 
     override suspend fun setIsFavorite(isFavorite: Boolean): Result<Unit> = withContext(roomDispatcher) {

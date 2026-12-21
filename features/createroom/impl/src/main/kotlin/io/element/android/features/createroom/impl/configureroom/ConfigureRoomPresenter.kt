@@ -36,14 +36,11 @@ import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.createroom.CreateRoomParameters
 import io.element.android.libraries.matrix.api.createroom.RoomPreset
-import io.element.android.libraries.matrix.api.room.alias.RoomAliasHelper
 import io.element.android.libraries.matrix.api.room.history.RoomHistoryVisibility
 import io.element.android.libraries.matrix.api.room.join.JoinRule
 import io.element.android.libraries.matrix.api.roomdirectory.RoomVisibility
 import io.element.android.libraries.matrix.api.spaces.SpaceRoom
 import io.element.android.libraries.matrix.ui.media.AvatarAction
-import io.element.android.libraries.matrix.ui.room.address.RoomAddressValidity
-import io.element.android.libraries.matrix.ui.room.address.RoomAddressValidityEffect
 import io.element.android.libraries.mediapickers.api.PickerProvider
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvider
 import io.element.android.libraries.mediaupload.api.MediaPreProcessor
@@ -58,7 +55,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-import kotlin.jvm.optionals.getOrDefault
 import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration.Companion.seconds
 
@@ -73,7 +69,6 @@ class ConfigureRoomPresenter(
     private val analyticsService: AnalyticsService,
     permissionsPresenterFactory: PermissionsPresenter.Factory,
     private val featureFlagService: FeatureFlagService,
-    private val roomAliasHelper: RoomAliasHelper,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
     private val sessionEnterpriseService: SessionEnterpriseService,
 ) : Presenter<ConfigureRoomState> {
@@ -95,9 +90,6 @@ class ConfigureRoomPresenter(
         }.collectAsState(initial = false)
         val arePublicRoomsDisabled by produceState(false) {
             value = sessionEnterpriseService.arePublicRoomsDisabledByHomeserver()
-        }
-        val roomAddressValidity = remember {
-            mutableStateOf<RoomAddressValidity>(RoomAddressValidity.Unknown)
         }
 
         val cameraPhotoPicker = mediaPickerProvider.registerCameraPhotoPicker(
@@ -131,15 +123,6 @@ class ConfigureRoomPresenter(
                 pendingPermissionRequest = false
                 cameraPhotoPicker.launch()
             }
-        }
-
-        RoomAddressValidityEffect(
-            client = matrixClient,
-            roomAliasHelper = roomAliasHelper,
-            newRoomAddress = createRoomConfig.visibilityState.roomAddress().getOrDefault(""),
-            knownRoomAddress = null,
-        ) { newRoomAddressValidity ->
-            roomAddressValidity.value = newRoomAddressValidity
         }
 
         val localCoroutineScope = rememberCoroutineScope()
@@ -227,7 +210,6 @@ class ConfigureRoomPresenter(
             createRoomAction = createRoomAction.value,
             cameraPermissionState = cameraPermissionState,
             homeserverName = homeserverName,
-            roomAddressValidity = roomAddressValidity.value,
             availableJoinRules = availableJoinRules,
             spaces = spaces,
             isSpace = isSpace,
@@ -248,14 +230,14 @@ class ConfigureRoomPresenter(
                         topic = config.topic,
                         isEncrypted = false,
                         isDirect = false,
-                        visibility = RoomVisibility.Public,
+                        // Neutrino has no room directory to publish the room or its address to.
+                        visibility = RoomVisibility.Private,
                         joinRuleOverride = config.visibilityState.joinRuleItem.toJoinRule()
                             // No need to specify the public join rule override, since the preset is already PUBLIC_CHAT
                             .takeIf { it != JoinRule.Public },
                         preset = RoomPreset.PUBLIC_CHAT,
                         invite = config.invites.map { it.userId },
                         avatar = avatarUrl,
-                        roomAliasName = config.visibilityState.roomAddress(),
                         isSpace = isSpace,
                     )
                 }

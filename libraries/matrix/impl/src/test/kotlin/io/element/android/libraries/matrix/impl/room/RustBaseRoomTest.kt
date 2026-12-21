@@ -144,6 +144,16 @@ class RustBaseRoomTest {
         rustBaseRoom.destroy()
     }
 
+    @Test
+    fun `userRole returns the creator role for a privileged creator`() = runTest {
+        val rustBaseRoom = createRustBaseRoom(
+            initialRoomInfo = aRoomInfo(roomCreators = listOf(A_USER_ID), privilegedCreatorRole = true),
+        )
+        assertThat(rustBaseRoom.userRole(A_USER_ID).getOrNull()).isEqualTo(RoomMember.Role.Owner(isCreator = true))
+
+        rustBaseRoom.destroy()
+    }
+
     private suspend fun TestScope.leaveRoomAndObserveMembershipChange(
         roomMembershipObserver: RoomMembershipObserver,
         rustBaseRoom: RustBaseRoom,
