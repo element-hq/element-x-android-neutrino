@@ -66,7 +66,7 @@ kover = "0.9.11"
 element_call = "0.1.0-rc.8"
 
 # Neutrino
-neutrino = "0.8.3"
+neutrino = "0.10.0"
 
 [libraries]
 # Project
